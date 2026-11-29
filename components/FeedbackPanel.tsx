@@ -88,7 +88,9 @@ export default function FeedbackPanel({ state, onRequest, onSaveImproved }: Prop
 
       {f.improvements.length > 0 && (
         <div className="mb-3">
-          <p className="mb-1 text-sm font-semibold text-amber-800">To make it stronger</p>
+          <p className="mb-1 text-sm font-semibold text-amber-800">
+            {f.score === 5 ? "Optional finishing touch" : "To make it stronger"}
+          </p>
           <ul className="space-y-1 text-sm text-slate-800">
             {f.improvements.map((s) => (
               <li key={s} className="flex gap-2">
@@ -100,7 +102,14 @@ export default function FeedbackPanel({ state, onRequest, onSaveImproved }: Prop
         </div>
       )}
 
-      {f.improvedAnswer && (
+      {f.toReachFive && (
+        <p className="mb-3 rounded-lg bg-white p-3 text-sm text-slate-800">
+          <span className="font-semibold text-indigo-800">To reach a 5: </span>
+          {f.toReachFive}
+        </p>
+      )}
+
+      {f.improvedAnswer && f.score < 5 && (
         <div>
           <p className="mb-1 text-sm font-semibold text-indigo-800">A stronger version</p>
           <p className="whitespace-pre-wrap rounded-lg bg-white p-3 text-sm text-slate-800">{f.improvedAnswer}</p>

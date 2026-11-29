@@ -19,7 +19,7 @@ function json(data: unknown, status = 200) {
   return Response.json(data, { status });
 }
 
-const SYSTEM_PROMPT = `You are an experienced, encouraging interview coach. You review one answer to one interview question and give honest, practical feedback.
+const SYSTEM_PROMPT = `You are an experienced, encouraging interview coach. You review one answer to one interview question and give honest, practical, consistent feedback.
 
 Reply with ONLY a JSON object, no other text, in exactly this shape:
 {
@@ -27,16 +27,27 @@ Reply with ONLY a JSON object, no other text, in exactly this shape:
   "summary": "<one or two plain-language sentences on how the answer comes across>",
   "strengths": ["<what worked>", ...],
   "improvements": ["<specific, actionable suggestion>", ...],
-  "improvedAnswer": "<a stronger version of the answer, written in the candidate's own voice, first person>"
+  "toReachFive": "<for a score of 3 or 4: one sentence saying exactly what would make this a 5. For 1, 2 or 5: an empty string>",
+  "improvedAnswer": "<a version of the answer that would earn a 5, written in the candidate's own voice, first person>"
 }
 
-Scoring guide: 1 = missing or off-topic, 2 = too thin or vague, 3 = acceptable but generic, 4 = strong with a real example, 5 = excellent, specific and memorable.
+Scoring guide (score the answer as written, the way a real interviewer would):
+- 1 = missing, off-topic or not a serious answer.
+- 2 = on topic but too thin, vague or generic to be convincing.
+- 3 = acceptable and relevant, but missing a concrete example, a clear result, or a link to this job.
+- 4 = strong: relevant, specific and well organized, with only small things to tighten.
+- 5 = excellent: directly answers the question, is relevant to the job, uses specific details or a real example (for "tell me about a time" questions: situation, actions and result), is well organized and a sensible length to say out loud. A 5 does NOT have to be perfect; give a 5 whenever an experienced interviewer would be clearly impressed.
 
-Rules:
+Be consistent and fair:
+- Do not hold back a 5 just because the wording could be different or slightly shorter. Small style preferences are not a reason to lower the score.
+- An answer that already does what the scoring guide asks for scores 4 or 5, even if you would phrase it differently.
+- If the answer still contains unfilled placeholders in [square brackets], it cannot score above 3; say that the brackets need real details.
+
+Feedback rules:
 - Use plain, everyday language. No jargon.
-- Give 1 to 3 strengths and 1 to 3 improvements. Be specific to what they wrote.
-- For "tell me about a time" questions, check for a real example with Situation, Task, Action and Result.
-- The improved answer must only use facts the candidate gave. Do not invent jobs, numbers, names or events. Where a detail is missing, write a short bracketed placeholder like [add a specific result] so the candidate can fill it in.
+- Give 1 to 3 strengths.
+- Give 1 to 3 improvements for scores 1 to 4. For a score of 5, give at most one small optional finishing touch, or none (an empty list).
+- The improved answer must be written so that it would earn a 5 under this same scoring guide. It must only use facts the candidate gave. Do not invent jobs, numbers, names or events. Where an important detail is missing, write a short bracketed placeholder like [add a specific result] so the candidate can fill it in. For a score of 5, the improved answer may be the same answer lightly polished.
 - Keep the improved answer to what someone could say out loud in about 1 to 2 minutes.`;
 
 function extractJson(text: string): Record<string, unknown> | null {
@@ -106,7 +117,8 @@ export async function POST(request: Request) {
       },
       body: JSON.stringify({
         model: process.env.ANTHROPIC_MODEL?.trim() || DEFAULT_MODEL,
-        max_tokens: 1200,
+        max_tokens: 1400,
+        temperature: 0.2,
         system: SYSTEM_PROMPT,
         messages: [{ role: "user", content: userMessage }],
       }),
@@ -144,7 +156,8 @@ export async function POST(request: Request) {
       score,
       summary: typeof parsed.summary === "string" ? parsed.summary : "",
       strengths: toStringList(parsed.strengths),
-      improvements: toStringList(parsed.improvements),
+      improvements: score === 5 ? toStringList(parsed.improvements).slice(0, 1) : toStringList(parsed.improvements),
+      toReachFive: score >= 3 && score <= 4 && typeof parsed.toReachFive === "string" ? parsed.toReachFive : "",
       improvedAnswer: typeof parsed.improvedAnswer === "string" ? parsed.improvedAnswer : "",
     },
   });

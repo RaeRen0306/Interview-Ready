@@ -1,8 +1,18 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
-import { clearHistory } from "@/lib/history";
+import { clearHistory, type SessionRecord } from "@/lib/history";
 import { useHistory } from "./useHistory";
+import SessionDetail from "./SessionDetail";
+
+// Average AI score for an interview, if any answers got feedback.
+function averageScore(s: SessionRecord): string {
+  const scores = (s.feedback ?? []).filter((f) => f).map((f) => f!.score);
+  if (scores.length === 0) return "—";
+  const avg = scores.reduce((a, b) => a + b, 0) / scores.length;
+  return `${Math.round(avg * 10) / 10} / 5`;
+}
 
 function formatDate(iso: string) {
   const d = new Date(iso);
@@ -13,6 +23,20 @@ function formatDate(iso: string) {
 
 export default function ProgressView() {
   const history = useHistory();
+  const [openId, setOpenId] = useState<string | null>(null);
+
+  const open = openId && history ? history.find((s) => s.id === openId) : undefined;
+  if (open) {
+    return (
+      <SessionDetail
+        session={open}
+        onBack={() => {
+          setOpenId(null);
+          window.scrollTo(0, 0);
+        }}
+      />
+    );
+  }
 
   const sessions = history?.length ?? 0;
   const answered = history?.reduce((sum, s) => sum + s.answered, 0) ?? 0;
@@ -62,6 +86,10 @@ export default function ProgressView() {
                   <th className="p-3 font-medium">Job</th>
                   <th className="p-3 font-medium">Level</th>
                   <th className="p-3 font-medium">Answered</th>
+                  <th className="p-3 font-medium">AI score</th>
+                  <th className="p-3 font-medium print:hidden">
+                    <span className="sr-only">Open</span>
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-200">
@@ -75,6 +103,19 @@ export default function ProgressView() {
                     <td className="p-3 text-slate-600">{s.level}</td>
                     <td className="p-3 text-slate-600">
                       {s.answered}/{s.total}
+                    </td>
+                    <td className="p-3 text-slate-600">{averageScore(s)}</td>
+                    <td className="p-3 print:hidden">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setOpenId(s.id);
+                          window.scrollTo(0, 0);
+                        }}
+                        className="rounded-lg border border-blue-600 bg-white px-3 py-1.5 text-sm font-medium text-blue-700 hover:bg-blue-50"
+                      >
+                        View
+                      </button>
                     </td>
                   </tr>
                 ))}

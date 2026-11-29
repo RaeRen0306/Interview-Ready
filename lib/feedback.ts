@@ -5,6 +5,7 @@ export interface Feedback {
   summary: string;
   strengths: string[];
   improvements: string[];
+  toReachFive?: string; // for scores of 3 or 4: what would make it a 5
   improvedAnswer: string;
 }
 

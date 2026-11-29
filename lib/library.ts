@@ -28,7 +28,11 @@ export function parseLibrary(raw: string): SavedAnswer[] {
   try {
     const data = JSON.parse(raw);
     if (!Array.isArray(data)) return [];
-    return data.map((s: SavedAnswer) => (RENAMED[s.category] ? { ...s, category: RENAMED[s.category] } : s));
+    return data.map((s: SavedAnswer) => ({
+      ...s,
+      jobTitle: (s.jobTitle ?? "").trim(),
+      category: RENAMED[s.category] ?? s.category,
+    }));
   } catch {
     return [];
   }
@@ -43,23 +47,32 @@ function write(list: SavedAnswer[]) {
   }
 }
 
-function sameQuestion(a: string, b: string) {
+function same(a: string, b: string) {
   return a.trim().toLowerCase() === b.trim().toLowerCase();
 }
 
-export function findSaved(list: SavedAnswer[], question: string): SavedAnswer | undefined {
-  return list.find((s) => sameQuestion(s.question, question));
+// The saved answer for this question AND this job title (blank job title matches blank).
+// Each job title keeps its own answer, so a pharmacy tech answer and a hearing examiner
+// answer to the same question don't replace each other.
+export function findSaved(list: SavedAnswer[], question: string, jobTitle = ""): SavedAnswer | undefined {
+  return list.find((s) => same(s.question, question) && same(s.jobTitle ?? "", jobTitle));
 }
 
-// Saves an answer. If the same question is already in the library, its answer is replaced.
+// Saved answers to this question for OTHER job titles, newest first.
+export function findOtherJobs(list: SavedAnswer[], question: string, jobTitle = ""): SavedAnswer[] {
+  return list
+    .filter((s) => same(s.question, question) && !same(s.jobTitle ?? "", jobTitle))
+    .sort((a, b) => (b.updatedAt ?? "").localeCompare(a.updatedAt ?? ""));
+}
+
+// Saves an answer. If this question is already saved for this same job title, its answer is replaced.
 export function saveAnswer(entry: { question: string; category: string; answer: string; jobTitle: string }) {
   const list = parseLibrary(getLibraryRaw());
   const now = new Date().toISOString();
-  const existing = findSaved(list, entry.question);
+  const existing = findSaved(list, entry.question, entry.jobTitle);
   if (existing) {
     existing.answer = entry.answer;
     existing.category = entry.category;
-    if (entry.jobTitle) existing.jobTitle = entry.jobTitle;
     existing.updatedAt = now;
   } else {
     list.unshift({

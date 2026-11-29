@@ -73,7 +73,8 @@ export const HELP_TOPICS: HelpTopic[] = [
           "Questions come one at a time. The bar at the top shows how far along you are.",
           "Show tip gives advice on how to answer that kind of question.",
           "Type your answer in the box. You can skip a question and come back with Previous.",
-          "If you've saved an answer to this question before, a green box shows it. Click Use my saved answer to start from it.",
+          "If you've saved an answer to this question for this job, a green box shows it. Click Use my saved answer to start from it. If you only saved one for a different job, you'll be offered that one to adjust.",
+          "When you use Retry These Questions, a gray box shows your last try (and its score) so you can try to beat it.",
           "On the last question, click Finish Interview.",
         ],
       },
@@ -87,7 +88,9 @@ export const HELP_TOPICS: HelpTopic[] = [
           "See every question with your answer and a tip.",
           "Save to library keeps an answer. Replace answer in library swaps out an answer you saved before.",
           "Get AI Feedback scores your answer and suggests improvements (see AI Coach).",
+          "Retry These Questions starts the same questions over, showing your last answers and scores so you can improve on them.",
           "Practice Again gives you new questions with the same settings. Change Settings goes back to the setup form.",
+          "Every finished interview is saved. You can open it again any time from the Progress page.",
           "Print / Save PDF prints your answers.",
         ],
       },
@@ -101,7 +104,8 @@ export const HELP_TOPICS: HelpTopic[] = [
       {
         heading: "What you get",
         bullets: [
-          "A score from 1 to 5: 1 Needs work, 2 Getting there, 3 Solid start, 4 Strong, 5 Excellent.",
+          "A score from 1 to 5: 1 Needs work, 2 Getting there, 3 Solid start, 4 Strong, 5 Excellent. A 5 means an interviewer would be clearly impressed; it doesn't have to be perfect.",
+          "For a 3 or 4, \"To reach a 5\" says exactly what's missing.",
           "What worked, and what to do to make it stronger.",
           "A stronger version of your answer. It only uses facts you gave; anything it doesn't know is left in [brackets] for you to fill in.",
           "Save Stronger Version to Library replaces your saved answer for that question with the improved one.",
@@ -112,7 +116,8 @@ export const HELP_TOPICS: HelpTopic[] = [
         bullets: [
           "The more detail you give, the better the feedback. A sentence or two isn't much to work with.",
           "After saving a stronger version, open the Answer Library, click Edit, and replace the [brackets] with your own details. Remove the [ ] marks too.",
-          "Then practice the question again and get feedback to see your score go up.",
+          "An answer with unfilled [brackets] can't score above 3, so be sure to replace them.",
+          "Then use Retry These Questions and get feedback again to see your score go up.",
         ],
       },
       {
@@ -129,7 +134,8 @@ export const HELP_TOPICS: HelpTopic[] = [
       {
         bullets: [
           "Answers are saved from the review screen after an interview.",
-          "They're grouped by type of question. Use the search box to find one.",
+          "Each job title keeps its own answers, so your answer to \"Tell me about yourself\" for one job won't replace your answer for another.",
+          "They're grouped by type of question. Use the search box or the job filter to find one.",
           "Click Edit to change an answer, then click Save Changes under the text box.",
           "Click Delete to remove one. This can't be undone.",
           "Print / Save PDF makes a copy you can study on paper.",
@@ -204,7 +210,9 @@ export const HELP_TOPICS: HelpTopic[] = [
     blocks: [
       {
         bullets: [
-          "Every finished interview is listed with the date, job, level and how many questions you answered.",
+          "Every finished interview is listed with the date, job, level, how many questions you answered and the average AI score.",
+          "Click View to open a past interview and see every question, your answer and the AI coach's feedback. You can print it too.",
+          "Full details are kept for interviews finished from November 29, 2026 on; earlier ones show only the summary.",
           "Clear history removes the list. Your Answer Library isn't affected.",
         ],
       },

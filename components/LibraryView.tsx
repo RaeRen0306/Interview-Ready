@@ -18,7 +18,12 @@ function AnswerCard({ item }: { item: SavedAnswer }) {
 
   return (
     <li className="break-inside-avoid rounded-xl border border-slate-200 bg-white p-5 shadow-sm">
-      <p className="mb-3 font-medium text-slate-900">{item.question}</p>
+      <p className="mb-1 font-medium text-slate-900">{item.question}</p>
+      <p className="mb-3">
+        <span className="inline-block rounded-full bg-slate-100 px-2.5 py-0.5 text-xs font-medium text-slate-700">
+          {item.jobTitle ? `For: ${item.jobTitle}` : "No job title"}
+        </span>
+      </p>
 
       {editing ? (
         <>
@@ -59,7 +64,7 @@ function AnswerCard({ item }: { item: SavedAnswer }) {
 
       <div className="mt-3 flex flex-wrap items-center justify-between gap-3 text-sm">
         <span className="text-slate-500">
-          {item.jobTitle ? `${item.jobTitle} · ` : ""}Updated {formatDate(item.updatedAt)}
+          Updated {formatDate(item.updatedAt)}
         </span>
         {!editing && (
           <div className="flex gap-3 print:hidden">
@@ -92,15 +97,20 @@ function AnswerCard({ item }: { item: SavedAnswer }) {
 export default function LibraryView() {
   const library = useLibrary();
   const [search, setSearch] = useState("");
+  const [jobFilter, setJobFilter] = useState("__all__");
+
+  // Job titles that have saved answers, for the Job filter.
+  const jobs = [...new Set((library ?? []).map((s) => s.jobTitle))].sort((a, b) => a.localeCompare(b));
 
   const term = search.trim().toLowerCase();
   const filtered = (library ?? []).filter(
     (s) =>
-      !term ||
+      (jobFilter === "__all__" || s.jobTitle === jobFilter) &&
+      (!term ||
       s.question.toLowerCase().includes(term) ||
       s.answer.toLowerCase().includes(term) ||
       s.category.toLowerCase().includes(term) ||
-      s.jobTitle.toLowerCase().includes(term),
+      s.jobTitle.toLowerCase().includes(term)),
   );
 
   // Group by category, categories in alphabetical order.
@@ -157,6 +167,21 @@ export default function LibraryView() {
               onChange={(e) => setSearch(e.target.value)}
               aria-label="Search saved answers"
             />
+            {jobs.length > 1 && (
+              <select
+                className="rounded-lg border border-slate-300 bg-white p-3 text-slate-900"
+                value={jobFilter}
+                onChange={(e) => setJobFilter(e.target.value)}
+                aria-label="Show answers for job"
+              >
+                <option value="__all__">All jobs</option>
+                {jobs.map((j) => (
+                  <option key={j || "__none__"} value={j}>
+                    {j || "No job title"}
+                  </option>
+                ))}
+              </select>
+            )}
             <span className="text-sm text-slate-500">
               {filtered.length} of {library.length} saved
             </span>

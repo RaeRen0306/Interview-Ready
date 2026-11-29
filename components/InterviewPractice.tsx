@@ -12,8 +12,8 @@ import {
   type Level,
   type Question,
 } from "@/lib/questions";
-import { saveSession } from "@/lib/history";
-import { findSaved, saveAnswer } from "@/lib/library";
+import { saveSession, saveSessionFeedback } from "@/lib/history";
+import { findOtherJobs, findSaved, saveAnswer } from "@/lib/library";
 import { useLibrary } from "./useLibrary";
 import FeedbackPanel, { type FeedbackState } from "./FeedbackPanel";
 import { isAiConfigured, requestFeedback } from "@/lib/feedback";
@@ -53,6 +53,11 @@ export default function InterviewPractice({ title, description, fixedType, gener
   const [feedbacks, setFeedbacks] = useState<Record<number, FeedbackState>>({});
   const [aiReady, setAiReady] = useState<boolean | null>(null);
   const [gettingAll, setGettingAll] = useState(false);
+  // The saved interview this review belongs to (so AI feedback can be added to it on the Progress page).
+  const [sessionId, setSessionId] = useState<string | null>(null);
+  // Answers and scores from the previous try, when using "Retry These Questions".
+  const [prevAnswers, setPrevAnswers] = useState<string[] | null>(null);
+  const [prevScores, setPrevScores] = useState<(number | null)[] | null>(null);
   const library = useLibrary();
 
   function update<K extends keyof InterviewSettings>(key: K, value: InterviewSettings[K]) {
@@ -67,6 +72,21 @@ export default function InterviewPractice({ title, description, fixedType, gener
     setShowTip(false);
     setFinished(false);
     setFeedbacks({});
+    setPrevAnswers(null);
+    setPrevScores(null);
+  }
+
+  // Same questions again, keeping the last answers and scores to compare against.
+  function retry() {
+    if (!questions) return;
+    setPrevAnswers(answers);
+    setPrevScores(questions.map((_, i) => feedbacks[i]?.feedback?.score ?? null));
+    setAnswers(questions.map(() => ""));
+    setIndex(0);
+    setShowTip(false);
+    setFinished(false);
+    setFeedbacks({});
+    window.scrollTo(0, 0);
   }
 
   function goTo(i: number) {
@@ -76,8 +96,10 @@ export default function InterviewPractice({ title, description, fixedType, gener
 
   function finish() {
     if (!questions) return;
+    const id = `${Date.now()}`;
+    setSessionId(id);
     saveSession({
-      id: `${Date.now()}`,
+      id,
       date: new Date().toISOString(),
       title,
       type: historyInfo?.type ?? settings.type,
@@ -86,6 +108,9 @@ export default function InterviewPractice({ title, description, fixedType, gener
       level: historyInfo?.level ?? settings.level,
       total: questions.length,
       answered: answers.filter((a) => a.trim().length > 0).length,
+      questions: questions.map((q) => ({ text: q.text, category: q.category, tip: q.tip })),
+      answers: answers.map((a) => a.trim()),
+      feedback: questions.map(() => null),
     });
     setFinished(true);
     isAiConfigured().then(setAiReady);
@@ -103,6 +128,7 @@ export default function InterviewPractice({ title, description, fixedType, gener
     try {
       const feedback = await requestFeedback(questions[i], answers[i].trim(), feedbackContext);
       setFeedbacks((f) => ({ ...f, [i]: { status: "done", feedback } }));
+      if (sessionId) saveSessionFeedback(sessionId, i, feedback);
     } catch (e) {
       setFeedbacks((f) => ({
         ...f,
@@ -139,14 +165,14 @@ export default function InterviewPractice({ title, description, fixedType, gener
       question: questions[i].text,
       category: questions[i].category,
       answer: answers[i].trim(),
-      jobTitle: historyInfo?.jobTitle ?? settings.jobTitle.trim(),
+      jobTitle: feedbackContext.jobTitle,
     });
   }
 
   // "saved" = library has this exact answer, "changed" = library has a different answer, "none" = not in library.
   function libraryStatus(i: number): "saved" | "changed" | "none" {
     if (!questions || !library) return "none";
-    const saved = findSaved(library, questions[i].text);
+    const saved = findSaved(library, questions[i].text, feedbackContext.jobTitle);
     if (!saved) return "none";
     return saved.answer.trim() === answers[i].trim() ? "saved" : "changed";
   }
@@ -306,6 +332,9 @@ export default function InterviewPractice({ title, description, fixedType, gener
             <button type="button" className={secondaryBtn} onClick={backToSetup}>
               Change Settings
             </button>
+            <button type="button" className={secondaryBtn} onClick={retry}>
+              Retry These Questions
+            </button>
             <button type="button" className={primaryBtn} onClick={start}>
               Practice Again
             </button>
@@ -332,6 +361,11 @@ export default function InterviewPractice({ title, description, fixedType, gener
               {answers[i].trim() ? (
                 <>
                   <p className="whitespace-pre-wrap rounded-lg bg-slate-50 p-3 text-slate-700">{answers[i]}</p>
+                  {prevScores?.[i] != null && (
+                    <p className="mt-2 text-sm text-slate-600">
+                      Last try scored <span className="font-semibold">{prevScores[i]} / 5</span>. Get AI feedback to compare.
+                    </p>
+                  )}
                   <div className="mt-2 print:hidden">
                     {libraryStatus(i) === "saved" ? (
                       <span className="inline-block rounded-lg bg-teal-50 px-3 py-1.5 text-sm font-medium text-teal-700">
@@ -382,7 +416,9 @@ export default function InterviewPractice({ title, description, fixedType, gener
 
   // ---------- Step 2: one question at a time ----------
   const q = questions[index];
-  const savedForThis = library ? findSaved(library, q.text) : undefined;
+  const savedForThis = library ? findSaved(library, q.text, feedbackContext.jobTitle) : undefined;
+  const otherJobAnswer = library && !savedForThis ? findOtherJobs(library, q.text, feedbackContext.jobTitle)[0] : undefined;
+  const lastTry = prevAnswers?.[index]?.trim() ?? "";
   const isLast = index === questions.length - 1;
   const percent = Math.round(((index + 1) / questions.length) * 100);
 
@@ -422,9 +458,50 @@ export default function InterviewPractice({ title, description, fixedType, gener
           <p className="mb-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{q.tip}</p>
         )}
 
+        {lastTry && lastTry !== answers[index].trim() && (
+          <div className="mb-4 rounded-lg border border-slate-300 bg-slate-50 p-3 text-sm text-slate-800">
+            <p className="mb-2 font-medium">
+              Your last try{prevScores?.[index] != null ? ` (scored ${prevScores[index]} / 5)` : ""}:
+            </p>
+            <p className="mb-3 whitespace-pre-wrap text-slate-700">{lastTry}</p>
+            <button
+              type="button"
+              className="rounded-lg border border-slate-400 bg-white px-3 py-1.5 font-medium text-slate-700 hover:bg-slate-100"
+              onClick={() => {
+                if (answers[index].trim() && !window.confirm("Replace what you've typed with your last try?")) return;
+                setAnswers((prev) => prev.map((a, i) => (i === index ? lastTry : a)));
+              }}
+            >
+              Start from my last try
+            </button>
+          </div>
+        )}
+
+        {!savedForThis && otherJobAnswer && otherJobAnswer.answer.trim() !== answers[index].trim() && (
+          <div className="mb-4 rounded-lg border border-teal-200 bg-teal-50/60 p-3 text-sm text-teal-900">
+            <p className="mb-2 font-medium">
+              You saved an answer to this question for {otherJobAnswer.jobTitle ? `"${otherJobAnswer.jobTitle}"` : "another interview"}.
+              You can start from it and adjust it for this job.
+            </p>
+            <p className="mb-3 whitespace-pre-wrap text-teal-800">{otherJobAnswer.answer}</p>
+            <button
+              type="button"
+              className="rounded-lg border border-teal-600 bg-white px-3 py-1.5 font-medium text-teal-700 hover:bg-teal-50"
+              onClick={() => {
+                if (answers[index].trim() && !window.confirm("Replace what you've typed with that saved answer?")) return;
+                setAnswers((prev) => prev.map((a, i) => (i === index ? otherJobAnswer.answer : a)));
+              }}
+            >
+              Start from that answer
+            </button>
+          </div>
+        )}
+
         {savedForThis && savedForThis.answer.trim() !== answers[index].trim() && (
           <div className="mb-4 rounded-lg border border-teal-200 bg-teal-50 p-3 text-sm text-teal-900">
-            <p className="mb-2 font-medium">You have a saved answer for this question.</p>
+            <p className="mb-2 font-medium">
+              You have a saved answer for this question{feedbackContext.jobTitle ? ` for "${feedbackContext.jobTitle}"` : ""}.
+            </p>
             <p className="mb-3 whitespace-pre-wrap text-teal-800">{savedForThis.answer}</p>
             <button
               type="button"
