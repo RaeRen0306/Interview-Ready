@@ -459,3 +459,133 @@ export function subscribeResume(callback: () => void) {
     window.removeEventListener("storage", callback);
   };
 }
+
+// ---------- AI reading (the AI's version of "What we found") ----------
+
+function cleanText(value: unknown, max: number) {
+  return typeof value === "string" ? value.replace(/\s+/g, " ").trim().slice(0, max) : "";
+}
+
+function cleanList(value: unknown, maxItems: number, maxLength = 120) {
+  if (!Array.isArray(value)) return [];
+  const seen = new Set<string>();
+  return value
+    .map((v) => cleanText(v, maxLength))
+    .filter((v) => {
+      const key = v.toLowerCase();
+      if (!v || seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    })
+    .slice(0, maxItems);
+}
+
+// Turns the AI's reply (or a saved copy of it) into the same shape the built-in reader makes.
+export function normalizeAiResume(data: unknown): ParsedResume {
+  const obj = (data && typeof data === "object" ? data : {}) as Record<string, unknown>;
+  const now = new Date().getFullYear();
+  const jobs: ResumeJob[] = (Array.isArray(obj.jobs) ? obj.jobs : [])
+    .map((j) => {
+      const item = (j && typeof j === "object" ? j : {}) as Record<string, unknown>;
+      const dates = cleanText(item.dates, 60);
+      const years = (dates.match(/(19|20)\d{2}/g) ?? []).map(Number).filter((y) => y <= now + 1);
+      const current = /present|current|now|today/i.test(dates);
+      return {
+        title: cleanText(item.title, 100),
+        company: cleanText(item.company, 100),
+        dates,
+        startYear: years.length ? Math.min(...years) : undefined,
+        endYear: current || years.length === 0 ? undefined : Math.max(...years),
+      };
+    })
+    .filter((j) => j.title || j.company)
+    .slice(0, 15);
+
+  const result: ParsedResume = {
+    jobs,
+    skills: cleanList(obj.skills, 20, 60),
+    certifications: cleanList(obj.certifications, 15),
+    education: cleanList(obj.education, 10),
+    awards: cleanList(obj.awards, 10, 200),
+  };
+  const starts = jobs.map((j) => j.startYear).filter((y): y is number => !!y);
+  if (starts.length) {
+    const ends = jobs.filter((j) => j.startYear).map((j) => j.endYear ?? now);
+    result.yearsOfExperience = Math.max(...ends) - Math.min(...starts);
+  }
+  return result;
+}
+
+function readKey(key: string) {
+  try {
+    return localStorage.getItem(key) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+function writeKey(key: string, value: string) {
+  try {
+    if (value) localStorage.setItem(key, value);
+    else localStorage.removeItem(key);
+    window.dispatchEvent(new Event(EVENT));
+  } catch {
+    // Storage unavailable.
+  }
+}
+
+const AI_KEY = "interview-ready-resume-ai";
+
+// Raw saved text (for useSyncExternalStore). Use aiReadFor() to turn it into a resume.
+export function getSavedAiRead(): string {
+  return readKey(AI_KEY);
+}
+
+export function saveAiRead(resumeText: string, parsed: ParsedResume) {
+  writeKey(AI_KEY, JSON.stringify({ text: resumeText, parsed }));
+}
+
+// The AI's reading, but only if it was made from this exact resume text.
+export function aiReadFor(raw: string, resumeText: string): ParsedResume | null {
+  if (!raw || !resumeText) return null;
+  try {
+    const saved = JSON.parse(raw);
+    if (saved?.text !== resumeText) return null;
+    return normalizeAiResume(saved.parsed);
+  } catch {
+    return null;
+  }
+}
+
+// ---------- The job you're applying for (optional) ----------
+
+const TARGET_KEY = "interview-ready-target-job";
+
+export interface TargetJob {
+  title: string;
+  posting: string;
+}
+
+export function getSavedTarget(): string {
+  return readKey(TARGET_KEY);
+}
+
+export function parseTarget(raw: string): TargetJob {
+  try {
+    const data = JSON.parse(raw);
+    return {
+      title: typeof data?.title === "string" ? data.title : "",
+      posting: typeof data?.posting === "string" ? data.posting : "",
+    };
+  } catch {
+    return { title: "", posting: "" };
+  }
+}
+
+export function saveTarget(target: TargetJob) {
+  writeKey(TARGET_KEY, target.title.trim() || target.posting.trim() ? JSON.stringify(target) : "");
+}
+
+export function clearAiRead() {
+  writeKey(AI_KEY, "");
+}

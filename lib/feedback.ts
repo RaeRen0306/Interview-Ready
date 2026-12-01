@@ -1,5 +1,7 @@
 // Browser-side helpers for AI feedback. They talk to the app's own /api/feedback route.
 
+import { normalizeAiResume, type ParsedResume } from "./resume";
+
 export interface Feedback {
   score: number; // 1 to 5
   summary: string;
@@ -81,6 +83,50 @@ export async function requestAiQuestions(settings: {
     headers: { "content-type": "application/json" },
     body: JSON.stringify(settings),
   });
+  const data = await res.json().catch(() => null);
+  if (!res.ok || !Array.isArray(data?.questions) || data.questions.length === 0) {
+    throw new Error(data?.message || "The AI couldn't write questions right now.");
+  }
+  return data.questions;
+}
+
+// Asks the AI to read a resume. Throws if it can't, so the built-in reader can be used instead.
+export async function requestAiResumeRead(resume: string): Promise<ParsedResume> {
+  let res: Response;
+  try {
+    res = await fetch("/api/resume", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ mode: "read", resume }),
+    });
+  } catch {
+    throw new Error("Couldn't reach the app. Make sure it's still running in VS Code.");
+  }
+  const data = await res.json().catch(() => null);
+  if (!res.ok || !data?.resume) {
+    throw new Error(data?.message || "The AI couldn't read your resume right now.");
+  }
+  return normalizeAiResume(data.resume);
+}
+
+// Asks the AI to write questions from a resume and, optionally, a job posting.
+export async function requestAiResumeQuestions(input: {
+  resume: string;
+  posting?: string;
+  jobTitle?: string;
+  count: number;
+  avoid?: string[];
+}): Promise<{ text: string; category: string; tip: string }[]> {
+  let res: Response;
+  try {
+    res = await fetch("/api/resume", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ mode: "questions", ...input }),
+    });
+  } catch {
+    throw new Error("Couldn't reach the app. Make sure it's still running in VS Code.");
+  }
   const data = await res.json().catch(() => null);
   if (!res.ok || !Array.isArray(data?.questions) || data.questions.length === 0) {
     throw new Error(data?.message || "The AI couldn't write questions right now.");

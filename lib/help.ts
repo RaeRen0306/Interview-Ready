@@ -161,10 +161,18 @@ export const HELP_TOPICS: HelpTopic[] = [
         ],
       },
       {
+        heading: "With AI turned on",
+        bullets: [
+          "Leave the purple box checked and the AI reads your resume, whatever its layout, and writes questions about your real jobs.",
+          "To practice for a specific job, paste the job posting into \"The job you're applying for\" and click Start Interview for This Job. The AI asks about that job's duties, including things your resume doesn't show much of yet.",
+          "Practice Again gets a new set of questions. If the AI can't be reached, the built-in questions are used instead.",
+        ],
+      },
+      {
         heading: "Good to know",
         bullets: [
           "PDF files can't be read. Open the PDF, select all the text (Ctrl + A), copy it and paste it into the box.",
-          "Your resume stays in this browser on this computer. Remove Resume clears it.",
+          "Your resume is saved only in this browser on this computer. Remove Resume clears it. With AI on, it's also sent to Anthropic's AI service so the AI can read it.",
         ],
       },
     ],

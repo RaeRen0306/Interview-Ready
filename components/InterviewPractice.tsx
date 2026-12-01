@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
   generateInterview,
@@ -25,6 +25,10 @@ interface Props {
   fixedType?: InterviewType;
   // Resume Center: supplies its own questions and skips the setup form.
   generate?: () => Question[];
+  // Resume Center with AI: writes the questions (tried first; "generate" is the backup if it fails).
+  aiGenerate?: (avoid?: string[]) => Promise<{ text: string; category: string; tip: string }[]>;
+  // The label shown above AI-written questions.
+  aiLabel?: string;
   onExit?: () => void;
   historyInfo?: { type: string; level: string; jobTitle: string };
 }
@@ -36,7 +40,16 @@ const primaryBtn =
 const secondaryBtn =
   "rounded-lg border border-slate-300 bg-white px-6 py-3 font-medium text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50";
 
-export default function InterviewPractice({ title, description, fixedType, generate, onExit, historyInfo }: Props) {
+export default function InterviewPractice({
+  title,
+  description,
+  fixedType,
+  generate,
+  aiGenerate,
+  aiLabel = "Questions written by AI for this job",
+  onExit,
+  historyInfo,
+}: Props) {
   const [settings, setSettings] = useState<InterviewSettings>({
     jobTitle: "",
     company: "",
@@ -45,7 +58,8 @@ export default function InterviewPractice({ title, description, fixedType, gener
     count: 5,
   });
   // When "generate" is given, this component is only shown after a button click, so creating questions here is safe.
-  const [questions, setQuestions] = useState<Question[] | null>(() => (generate ? generate() : null));
+  // (With "aiGenerate", the questions are written right after the page opens instead.)
+  const [questions, setQuestions] = useState<Question[] | null>(() => (generate && !aiGenerate ? generate() : null));
   const [answers, setAnswers] = useState<string[]>(() => (questions ? questions.map(() => "") : []));
   const [index, setIndex] = useState(0);
   const [showTip, setShowTip] = useState(false);
@@ -75,6 +89,15 @@ export default function InterviewPractice({ title, description, fixedType, gener
       active = false;
     };
   }, [generate]);
+
+  // Resume Center with AI: write the first set of questions as soon as the page opens (once).
+  const autoStarted = useRef(false);
+  useEffect(() => {
+    if (!aiGenerate || autoStarted.current) return;
+    autoStarted.current = true;
+    void start();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const library = useLibrary();
 
   function update<K extends keyof InterviewSettings>(key: K, value: InterviewSettings[K]) {
@@ -86,7 +109,21 @@ export default function InterviewPractice({ title, description, fixedType, gener
     let qs: Question[];
     let source: "ai" | "builtin" = "builtin";
     setAiNotice(null);
-    if (generate) {
+    if (generate && aiGenerate) {
+      setGenerating(true);
+      try {
+        const aiQs = await aiGenerate(avoid);
+        qs = aiQs.map((q, i) => ({ id: `ai${i + 1}`, text: q.text, category: q.category, tip: q.tip }));
+        source = "ai";
+      } catch (e) {
+        qs = generate();
+        setAiNotice(
+          `${e instanceof Error ? e.message : "The AI couldn't write questions right now."} These are the built-in questions instead.`,
+        );
+      } finally {
+        setGenerating(false);
+      }
+    } else if (generate) {
       qs = generate();
     } else if (useAi && aiReady) {
       setGenerating(true);
@@ -224,6 +261,24 @@ export default function InterviewPractice({ title, description, fixedType, gener
     }
     setQuestions(null);
     setFinished(false);
+  }
+
+  // ---------- Resume Center with AI: waiting for the questions ----------
+  if (!questions && generate) {
+    return (
+      <div className="mx-auto max-w-2xl">
+        <h1 className="mb-6 text-3xl font-bold text-slate-900">{title}</h1>
+        <div className="rounded-xl border border-indigo-200 bg-indigo-50 p-6 text-indigo-900">
+          <p className="font-medium">Writing your questions... (a few seconds)</p>
+          <p className="mt-1 text-sm">The AI is reading what you gave it and writing questions just for you.</p>
+          {onExit && (
+            <button type="button" className={`${secondaryBtn} mt-4`} onClick={onExit}>
+              Cancel
+            </button>
+          )}
+        </div>
+      </div>
+    );
   }
 
   // ---------- Step 1: setup form ----------
@@ -498,7 +553,7 @@ export default function InterviewPractice({ title, description, fixedType, gener
         <p className="mb-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{aiNotice}</p>
       )}
       {questionSource === "ai" && (
-        <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-indigo-600">✦ Questions written by AI for this job</p>
+        <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-indigo-600">✦ {aiLabel}</p>
       )}
 
       <div className="mb-2 flex justify-between text-sm text-slate-600">
