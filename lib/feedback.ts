@@ -65,3 +65,25 @@ export const SCORE_LABELS: Record<number, string> = {
   4: "Strong",
   5: "Excellent",
 };
+
+// Asks the AI to write interview questions. Throws if the AI isn't available,
+// so the caller can fall back to the built-in questions.
+export async function requestAiQuestions(settings: {
+  jobTitle: string;
+  company: string;
+  level: string;
+  type: string;
+  count: number;
+  avoid?: string[];
+}): Promise<{ text: string; category: string; tip: string }[]> {
+  const res = await fetch("/api/questions", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify(settings),
+  });
+  const data = await res.json().catch(() => null);
+  if (!res.ok || !Array.isArray(data?.questions) || data.questions.length === 0) {
+    throw new Error(data?.message || "The AI couldn't write questions right now.");
+  }
+  return data.questions;
+}

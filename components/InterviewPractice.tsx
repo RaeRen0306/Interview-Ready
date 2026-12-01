@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
   generateInterview,
@@ -16,7 +16,7 @@ import { saveSession, saveSessionFeedback } from "@/lib/history";
 import { findOtherJobs, findSaved, saveAnswer } from "@/lib/library";
 import { useLibrary } from "./useLibrary";
 import FeedbackPanel, { type FeedbackState } from "./FeedbackPanel";
-import { isAiConfigured, requestFeedback } from "@/lib/feedback";
+import { isAiConfigured, requestAiQuestions, requestFeedback } from "@/lib/feedback";
 
 interface Props {
   title: string;
@@ -58,14 +58,54 @@ export default function InterviewPractice({ title, description, fixedType, gener
   // Answers and scores from the previous try, when using "Retry These Questions".
   const [prevAnswers, setPrevAnswers] = useState<string[] | null>(null);
   const [prevScores, setPrevScores] = useState<(number | null)[] | null>(null);
+  // AI-written questions: the switch on the setup form, and where the current questions came from.
+  const [useAi, setUseAi] = useState(true);
+  const [generating, setGenerating] = useState(false);
+  const [questionSource, setQuestionSource] = useState<"ai" | "builtin">("builtin");
+  const [aiNotice, setAiNotice] = useState<string | null>(null);
+
+  // Find out whether the AI is set up, so the setup form can offer AI-written questions.
+  useEffect(() => {
+    if (generate) return;
+    let active = true;
+    isAiConfigured().then((ready) => {
+      if (active) setAiReady(ready);
+    });
+    return () => {
+      active = false;
+    };
+  }, [generate]);
   const library = useLibrary();
 
   function update<K extends keyof InterviewSettings>(key: K, value: InterviewSettings[K]) {
     setSettings((s) => ({ ...s, [key]: value }));
   }
 
-  function start() {
-    const qs = generate ? generate() : generateInterview(settings);
+  // Starts a new interview. "avoid" lists questions to not repeat (used by Practice Again).
+  async function start(avoid?: string[]) {
+    let qs: Question[];
+    let source: "ai" | "builtin" = "builtin";
+    setAiNotice(null);
+    if (generate) {
+      qs = generate();
+    } else if (useAi && aiReady) {
+      setGenerating(true);
+      try {
+        const aiQs = await requestAiQuestions({ ...settings, avoid });
+        qs = aiQs.map((q, i) => ({ id: `ai${i + 1}`, text: q.text, category: q.category, tip: q.tip }));
+        source = "ai";
+      } catch (e) {
+        qs = generateInterview(settings);
+        setAiNotice(
+          `${e instanceof Error ? e.message : "The AI couldn't write questions right now."} These are the built-in questions instead.`,
+        );
+      } finally {
+        setGenerating(false);
+      }
+    } else {
+      qs = generateInterview(settings);
+    }
+    setQuestionSource(source);
     setQuestions(qs);
     setAnswers(qs.map(() => ""));
     setIndex(0);
@@ -283,8 +323,26 @@ export default function InterviewPractice({ title, description, fixedType, gener
             </div>
           )}
 
-          <button type="submit" className={primaryBtn}>
-            Generate Interview
+          {aiReady && (
+            <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-indigo-200 bg-indigo-50 p-4">
+              <input
+                type="checkbox"
+                className="mt-1 h-5 w-5"
+                checked={useAi}
+                onChange={(e) => setUseAi(e.target.checked)}
+              />
+              <span>
+                <span className="block font-medium text-slate-900">Use AI to write questions for this job</span>
+                <span className="block text-sm text-slate-600">
+                  Questions written for your exact job title, company and level. About a penny or two per interview. Turn
+                  off to use the built-in questions.
+                </span>
+              </span>
+            </label>
+          )}
+
+          <button type="submit" className={primaryBtn} disabled={generating}>
+            {generating ? "Writing your questions... (a few seconds)" : "Generate Interview"}
           </button>
         </form>
       </div>
@@ -335,8 +393,13 @@ export default function InterviewPractice({ title, description, fixedType, gener
             <button type="button" className={secondaryBtn} onClick={retry}>
               Retry These Questions
             </button>
-            <button type="button" className={primaryBtn} onClick={start}>
-              Practice Again
+            <button
+              type="button"
+              className={primaryBtn}
+              disabled={generating}
+              onClick={() => start(questions.map((q) => q.text))}
+            >
+              {generating ? "Writing New Questions..." : "Practice Again"}
             </button>
           </div>
         </div>
@@ -430,6 +493,13 @@ export default function InterviewPractice({ title, description, fixedType, gener
           Exit
         </button>
       </div>
+
+      {aiNotice && index === 0 && (
+        <p className="mb-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{aiNotice}</p>
+      )}
+      {questionSource === "ai" && (
+        <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-indigo-600">✦ Questions written by AI for this job</p>
+      )}
 
       <div className="mb-2 flex justify-between text-sm text-slate-600">
         <span>

@@ -65,7 +65,7 @@ export const HELP_TOPICS: HelpTopic[] = [
     blocks: [
       {
         heading: "Setting up",
-        text: "Fill in the job title, company (optional), experience level and number of questions, then click Generate Interview.",
+        text: "Fill in the job title, company (optional), experience level and number of questions, then click Generate Interview. If the AI coach is set up, \"Use AI to write questions for this job\" writes questions for your exact job, company and level (about a penny or two). Turn it off to use the built-in questions. If the AI can't be reached, the built-in questions are used automatically.",
       },
       {
         heading: "Answering questions",
