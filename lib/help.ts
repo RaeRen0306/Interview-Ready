@@ -79,6 +79,17 @@ export const HELP_TOPICS: HelpTopic[] = [
         ],
       },
       {
+        heading: "Voice mode (answer out loud)",
+        bullets: [
+          "Check the Voice mode box on the setup form, or click the Voice: Off button at the top of any question to turn it on.",
+          "You need your sound on and a working microphone. Use the Test My Sound and Test My Microphone buttons on the setup form to check.",
+          "The first time, your browser asks to use the microphone. Click Allow.",
+          "Each question is read out loud. Click Start Answering, say your answer, then click Stop Answering. Your words appear in the answer box, and you can fix them by typing.",
+          "Click Read Question Again to hear it once more.",
+          "Answering out loud works in Microsoft Edge and Google Chrome. If the microphone is blocked, click the lock or microphone icon at the left end of the web address bar and set Microphone to Allow.",
+        ],
+      },
+      {
         important:
           "Don't click the sidebar links in the middle of an interview: leaving the page ends the interview and your typed answers are lost. Use the Help button instead; it keeps your place.",
       },

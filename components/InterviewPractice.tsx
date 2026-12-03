@@ -16,6 +16,8 @@ import { saveSession, saveSessionFeedback } from "@/lib/history";
 import { findOtherJobs, findSaved, saveAnswer } from "@/lib/library";
 import { useLibrary } from "./useLibrary";
 import FeedbackPanel, { type FeedbackState } from "./FeedbackPanel";
+import VoiceAnswer from "./VoiceAnswer";
+import MicCheck from "./MicCheck";
 import { isAiConfigured, requestAiQuestions, requestFeedback } from "@/lib/feedback";
 
 interface Props {
@@ -77,6 +79,8 @@ export default function InterviewPractice({
   const [generating, setGenerating] = useState(false);
   const [questionSource, setQuestionSource] = useState<"ai" | "builtin">("builtin");
   const [aiNotice, setAiNotice] = useState<string | null>(null);
+  // Voice mode: questions are read out loud and answers can be spoken.
+  const [voiceMode, setVoiceMode] = useState(false);
 
   // Find out whether the AI is set up, so the setup form can offer AI-written questions.
   useEffect(() => {
@@ -396,6 +400,22 @@ export default function InterviewPractice({
             </label>
           )}
 
+          <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-slate-200 bg-slate-50 p-4">
+            <input
+              type="checkbox"
+              className="mt-1 h-5 w-5"
+              checked={voiceMode}
+              onChange={(e) => setVoiceMode(e.target.checked)}
+            />
+            <span>
+              <span className="block font-medium text-slate-900">🎤 Voice mode: hear the questions and answer out loud</span>
+              <span className="block text-sm text-slate-600">
+                Feels more like a real interview. You&apos;ll need your sound on and a working microphone.
+              </span>
+            </span>
+          </label>
+          {voiceMode && <MicCheck />}
+
           <button type="submit" className={primaryBtn} disabled={generating}>
             {generating ? "Writing your questions... (a few seconds)" : "Generate Interview"}
           </button>
@@ -544,9 +564,22 @@ export default function InterviewPractice({
     <div className="mx-auto max-w-3xl">
       <div className="mb-6 flex items-center justify-between gap-4">
         <h1 className="text-2xl font-bold text-slate-900">{title}</h1>
-        <button type="button" className="text-sm text-slate-500 hover:text-slate-800" onClick={backToSetup}>
-          Exit
-        </button>
+        <div className="flex items-center gap-4">
+          <button
+            type="button"
+            className={
+              voiceMode
+                ? "rounded-full bg-indigo-600 px-3 py-1 text-sm font-medium text-white hover:bg-indigo-700"
+                : "rounded-full border border-slate-300 px-3 py-1 text-sm font-medium text-slate-600 hover:bg-slate-50"
+            }
+            onClick={() => setVoiceMode((v) => !v)}
+          >
+            🎤 Voice: {voiceMode ? "On" : "Off"}
+          </button>
+          <button type="button" className="text-sm text-slate-500 hover:text-slate-800" onClick={backToSetup}>
+            Exit
+          </button>
+        </div>
       </div>
 
       {aiNotice && index === 0 && (
@@ -641,6 +674,17 @@ export default function InterviewPractice({
           </div>
         )}
 
+        {voiceMode && (
+          <VoiceAnswer
+            key={index}
+            questionText={q.text}
+            autoRead
+            onAppend={(text) =>
+              setAnswers((prev) => prev.map((a, i) => (i === index ? (a.trim() ? `${a.trimEnd()} ${text}` : text) : a)))
+            }
+          />
+        )}
+
         <label htmlFor="answer" className="mb-2 block text-sm font-medium text-slate-700">
           Your answer
         </label>
@@ -648,7 +692,11 @@ export default function InterviewPractice({
           id="answer"
           rows={8}
           className={input}
-          placeholder="Type your answer here, or practice saying it out loud and jot down key points."
+          placeholder={
+            voiceMode
+              ? "Click Start Answering and speak, or type here."
+              : "Type your answer here, or practice saying it out loud and jot down key points."
+          }
           value={answers[index]}
           onChange={(e) => {
             const value = e.target.value;
