@@ -9,8 +9,12 @@ export default function Dashboard() {
 
       <div className="mb-10 rounded-xl bg-slate-900 p-8 text-white">
         <h2 className="mb-2 text-2xl font-semibold">Ready to practice?</h2>
-        <p className="mb-6 text-slate-300">
+        <p className="mb-3 text-slate-300">
           Build a mock interview for the job you want, answer one question at a time, and review your answers at the end.
+        </p>
+        <p className="mb-6 text-slate-300">
+          <span className="font-medium text-teal-300">🎤 Not a fan of typing?</span> Turn on Voice mode. You&apos;ll hear each
+          question and can answer out loud.
         </p>
         <Link
           href="/dashboard/interview"

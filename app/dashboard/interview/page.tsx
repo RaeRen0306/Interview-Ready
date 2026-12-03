@@ -37,6 +37,12 @@ export default function Interview() {
           </Link>
         ))}
       </div>
+
+      <p className="mt-8 rounded-xl border border-indigo-200 bg-indigo-50 p-4 text-sm text-indigo-900">
+        <span className="font-semibold">🎤 Rather talk than type?</span> Every interview has Voice mode: the questions are read
+        out loud and you answer by speaking. Check the Voice mode box on the next page, or click Voice: Off at the top of any
+        question.
+      </p>
     </div>
   );
 }

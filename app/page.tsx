@@ -8,9 +8,24 @@ export default function Home() {
       </h1>
       <p className="text-xl text-slate-400 sm:text-2xl">Practice. Improve. Get Hired.</p>
 
+      <ul className="mt-8 flex max-w-3xl flex-col gap-3 text-left sm:flex-row sm:text-center">
+        <li className="flex-1 rounded-lg border border-teal-400/60 bg-teal-500/10 px-4 py-3">
+          <span className="block font-semibold text-teal-300">🎤 Answer out loud</span>
+          <span className="text-sm text-slate-300">No typing needed. Hear each question and just talk.</span>
+        </li>
+        <li className="flex-1 rounded-lg border border-slate-700 px-4 py-3">
+          <span className="block font-semibold text-white">✦ An AI coach</span>
+          <span className="text-sm text-slate-300">Scores every answer and shows you how to make it stronger.</span>
+        </li>
+        <li className="flex-1 rounded-lg border border-slate-700 px-4 py-3">
+          <span className="block font-semibold text-white">Questions for your job</span>
+          <span className="text-sm text-slate-300">Written for your exact job title, level and resume.</span>
+        </li>
+      </ul>
+
       <Link
         href="/dashboard/interview"
-        className="mt-10 rounded-lg bg-teal-500 px-8 py-3 text-lg font-medium text-white hover:bg-teal-600"
+        className="mt-8 rounded-lg bg-teal-500 px-8 py-3 text-lg font-medium text-white hover:bg-teal-600"
       >
         Start Interview
       </Link>
