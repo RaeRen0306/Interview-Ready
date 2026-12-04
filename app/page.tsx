@@ -3,6 +3,8 @@ import Link from "next/link";
 export default function Home() {
   return (
     <main className="flex min-h-screen flex-col items-center justify-center bg-slate-900 px-6 text-center text-white">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src="/logo.png" alt="Interview Ready logo" width={160} height={160} className="mb-6 h-32 w-32 sm:h-40 sm:w-40" />
       <h1 className="mb-4 text-5xl font-bold sm:text-6xl">
         Interview <span className="text-teal-400">Ready</span>
       </h1>
