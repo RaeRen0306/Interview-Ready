@@ -2,6 +2,7 @@
 // Runs on the app's server side only, so the API key is never sent to the browser.
 
 import { normalizeAiResume } from "@/lib/resume";
+import { aiErrorMessage, checkAiAccess } from "@/lib/aiAccess";
 
 const DEFAULT_MODEL = "claude-haiku-4-5";
 const MAX_RESUME = 20000;
@@ -106,14 +107,8 @@ async function askClaude(apiKey: string, system: string, user: string, maxTokens
   }
   if (!apiResponse.ok) {
     const status = apiResponse.status;
-    return {
-      error:
-        status === 401
-          ? "The AI key wasn't accepted."
-          : status === 429
-            ? "The AI service is busy or your usage limit was reached."
-            : "The AI service had a problem.",
-    };
+    const detail = await apiResponse.text().catch(() => "");
+    return { error: aiErrorMessage(status, detail) };
   }
   const data = (await apiResponse.json().catch(() => ({}))) as { content?: { type: string; text?: string }[] };
   const text = (data.content ?? [])
@@ -129,6 +124,8 @@ export async function POST(request: Request) {
   if (!apiKey) {
     return json({ error: "no_key", message: "AI isn't set up yet. See the Settings page." }, 503);
   }
+  const blocked = checkAiAccess(request);
+  if (blocked) return blocked;
 
   let body: ResumeRequest;
   try {

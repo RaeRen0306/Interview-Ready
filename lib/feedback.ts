@@ -17,18 +17,62 @@ export interface FeedbackContext {
   level: string;
 }
 
-export async function isAiConfigured(): Promise<boolean> {
+// ---------- Tester code (needed for the AI on the public website) ----------
+
+const TESTER_KEY = "interview-ready-tester-code";
+
+export function getTesterCode(): string {
+  try {
+    return localStorage.getItem(TESTER_KEY) ?? "";
+  } catch {
+    return "";
+  }
+}
+
+export function saveTesterCode(code: string) {
+  try {
+    const clean = code.trim().toUpperCase();
+    if (clean) localStorage.setItem(TESTER_KEY, clean);
+    else localStorage.removeItem(TESTER_KEY);
+  } catch {
+    // Storage unavailable.
+  }
+}
+
+// Headers for every AI request: includes the tester code when there is one.
+function aiHeaders(): Record<string, string> {
+  const code = getTesterCode();
+  return code ? { "content-type": "application/json", "x-tester-code": code } : { "content-type": "application/json" };
+}
+
+export interface AiStatus {
+  configured: boolean; // an AI key is set up
+  needsCode: boolean; // this copy of the app (the public website) asks for a tester code
+  codeOk: boolean; // the saved code was accepted (always true when no code is needed)
+}
+
+export async function checkAiStatus(): Promise<AiStatus> {
   try {
     const res = await fetch("/api/feedback", {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: aiHeaders(),
       body: JSON.stringify({ check: true }),
     });
     const data = await res.json();
-    return Boolean(data.configured);
+    return {
+      configured: Boolean(data.configured),
+      needsCode: Boolean(data.needsCode),
+      codeOk: data.codeOk === undefined ? true : Boolean(data.codeOk),
+    };
   } catch {
-    return false;
+    return { configured: false, needsCode: false, codeOk: false };
   }
+}
+
+// True when the AI can be used right now (set up, and the tester code accepted if one is needed).
+export async function isAiConfigured(): Promise<boolean> {
+  const status = await checkAiStatus();
+  return status.configured && status.codeOk;
 }
 
 export async function requestFeedback(
@@ -40,7 +84,7 @@ export async function requestFeedback(
   try {
     res = await fetch("/api/feedback", {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: aiHeaders(),
       body: JSON.stringify({
         question: question.text,
         category: question.category,
@@ -51,7 +95,7 @@ export async function requestFeedback(
       }),
     });
   } catch {
-    throw new Error("Couldn't reach the app. Make sure it's still running in VS Code.");
+    throw new Error("Couldn't reach the app. Check your internet connection and try again.");
   }
   const data = await res.json().catch(() => null);
   if (!res.ok || !data?.feedback) {
@@ -80,7 +124,7 @@ export async function requestAiQuestions(settings: {
 }): Promise<{ text: string; category: string; tip: string }[]> {
   const res = await fetch("/api/questions", {
     method: "POST",
-    headers: { "content-type": "application/json" },
+    headers: aiHeaders(),
     body: JSON.stringify(settings),
   });
   const data = await res.json().catch(() => null);
@@ -96,11 +140,11 @@ export async function requestAiResumeRead(resume: string): Promise<ParsedResume>
   try {
     res = await fetch("/api/resume", {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: aiHeaders(),
       body: JSON.stringify({ mode: "read", resume }),
     });
   } catch {
-    throw new Error("Couldn't reach the app. Make sure it's still running in VS Code.");
+    throw new Error("Couldn't reach the app. Check your internet connection and try again.");
   }
   const data = await res.json().catch(() => null);
   if (!res.ok || !data?.resume) {
@@ -121,11 +165,11 @@ export async function requestAiResumeQuestions(input: {
   try {
     res = await fetch("/api/resume", {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: aiHeaders(),
       body: JSON.stringify({ mode: "questions", ...input }),
     });
   } catch {
-    throw new Error("Couldn't reach the app. Make sure it's still running in VS Code.");
+    throw new Error("Couldn't reach the app. Check your internet connection and try again.");
   }
   const data = await res.json().catch(() => null);
   if (!res.ok || !Array.isArray(data?.questions) || data.questions.length === 0) {

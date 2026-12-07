@@ -1,28 +1,45 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { isAiConfigured } from "@/lib/feedback";
+import { checkAiStatus, getTesterCode, saveTesterCode, type AiStatus } from "@/lib/feedback";
 
 const card = "rounded-xl border border-slate-200 bg-white p-6 shadow-sm";
 
 export default function SettingsView() {
-  const [aiReady, setAiReady] = useState<boolean | null>(null);
+  const [status, setStatus] = useState<AiStatus | null>(null);
   const [checking, setChecking] = useState(false);
+  const [codeDraft, setCodeDraft] = useState("");
+  const [codeMessage, setCodeMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
   useEffect(() => {
     let active = true;
-    isAiConfigured().then((ready) => {
-      if (active) setAiReady(ready);
+    setCodeDraft(getTesterCode());
+    checkAiStatus().then((s) => {
+      if (active) setStatus(s);
     });
     return () => {
       active = false;
     };
   }, []);
 
+  const aiReady = status === null ? null : status.configured && status.codeOk;
+  const needsCode = Boolean(status?.configured && status.needsCode);
+
   async function recheck() {
     setChecking(true);
-    setAiReady(await isAiConfigured());
+    setStatus(await checkAiStatus());
     setChecking(false);
+  }
+
+  async function saveCode() {
+    saveTesterCode(codeDraft);
+    setChecking(true);
+    const s = await checkAiStatus();
+    setStatus(s);
+    setChecking(false);
+    if (!codeDraft.trim()) setCodeMessage(null);
+    else if (s.codeOk) setCodeMessage({ ok: true, text: "Code accepted. The AI coach is turned on for you." });
+    else setCodeMessage({ ok: false, text: "That code didn't work. Check the spelling and try again." });
   }
 
   return (
@@ -37,6 +54,8 @@ export default function SettingsView() {
             <span className="text-sm text-slate-500">Checking...</span>
           ) : aiReady ? (
             <span className="rounded-full bg-teal-100 px-3 py-1 text-sm font-semibold text-teal-800">✓ Connected</span>
+          ) : needsCode ? (
+            <span className="rounded-full bg-indigo-100 px-3 py-1 text-sm font-semibold text-indigo-800">Needs tester code</span>
           ) : (
             <span className="rounded-full bg-amber-100 px-3 py-1 text-sm font-semibold text-amber-800">Not set up yet</span>
           )}
@@ -47,7 +66,41 @@ export default function SettingsView() {
           version you can save. Each review costs around a penny, paid from your own AI account.
         </p>
 
-        {aiReady === false && (
+        {needsCode && (
+          <div className="mb-4 rounded-lg border border-indigo-200 bg-indigo-50 p-4">
+            <h3 className="mb-1 font-semibold text-slate-900">Tester code</h3>
+            <p className="mb-3 text-sm text-slate-700">
+              If you were given a tester code, type it here to turn on the AI coach, AI-written questions and the AI
+              resume reader.
+            </p>
+            <div className="flex flex-wrap gap-2">
+              <input
+                type="text"
+                aria-label="Tester code"
+                className="w-56 rounded-lg border border-slate-300 bg-white p-2 uppercase text-slate-900 focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-200"
+                placeholder="Your code"
+                value={codeDraft}
+                onChange={(e) => setCodeDraft(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") void saveCode();
+                }}
+              />
+              <button
+                type="button"
+                className="rounded-lg bg-blue-600 px-4 py-2 text-sm font-medium text-white hover:bg-blue-700 disabled:opacity-50"
+                disabled={checking}
+                onClick={() => void saveCode()}
+              >
+                Save Code
+              </button>
+            </div>
+            {codeMessage && (
+              <p className={`mt-2 text-sm ${codeMessage.ok ? "text-teal-800" : "text-red-700"}`}>{codeMessage.text}</p>
+            )}
+          </div>
+        )}
+
+        {status !== null && !status.configured && (
           <>
             <h3 className="mb-2 font-semibold text-slate-900">How to set it up</h3>
             <ol className="mb-4 list-inside list-decimal space-y-2 text-slate-700">

@@ -2,6 +2,8 @@
 // Runs on the app's server side only, so the API key is never sent to the browser.
 // The key lives in the file .env.local as ANTHROPIC_API_KEY=...
 
+import { aiErrorMessage, checkAiAccess, codeAccepted, codesRequired } from "@/lib/aiAccess";
+
 const DEFAULT_MODEL = "claude-haiku-4-5";
 const MAX_ANSWER_LENGTH = 6000;
 
@@ -77,7 +79,9 @@ export async function POST(request: Request) {
   }
 
   // Lets the app ask "is AI set up?" without spending anything.
-  if (body.check) return json({ configured: Boolean(apiKey) });
+  if (body.check) {
+    return json({ configured: Boolean(apiKey), needsCode: codesRequired(), codeOk: codeAccepted(request) });
+  }
 
   if (!apiKey) {
     return json(
@@ -85,6 +89,9 @@ export async function POST(request: Request) {
       503,
     );
   }
+
+  const blocked = checkAiAccess(request);
+  if (blocked) return blocked;
 
   const question = (body.question ?? "").trim();
   const answer = (body.answer ?? "").trim();
@@ -129,15 +136,8 @@ export async function POST(request: Request) {
 
   if (!apiResponse.ok) {
     const status = apiResponse.status;
-    const message =
-      status === 401
-        ? "The AI key wasn't accepted. Check that it was copied correctly into .env.local."
-        : status === 400 || status === 402 || status === 403
-          ? "The AI service turned down the request. Your account may need credit added."
-          : status === 429
-            ? "The AI service is busy or your usage limit was reached. Wait a minute and try again."
-            : "The AI service had a problem. Try again in a moment.";
-    return json({ error: "api_error", status, message }, 502);
+    const detail = await apiResponse.text().catch(() => "");
+    return json({ error: "api_error", status, message: aiErrorMessage(status, detail) }, 502);
   }
 
   const data = (await apiResponse.json()) as { content?: { type: string; text?: string }[] };

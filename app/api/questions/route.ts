@@ -1,6 +1,8 @@
 // AI-written interview questions for any job.
 // Runs on the app's server side only, so the API key is never sent to the browser.
 
+import { aiErrorMessage, checkAiAccess } from "@/lib/aiAccess";
+
 const DEFAULT_MODEL = "claude-haiku-4-5";
 const TYPES = ["Behavioral", "Technical", "Mixed"];
 const LEVELS = ["Entry Level", "Mid Level", "Senior Level"];
@@ -56,6 +58,8 @@ export async function POST(request: Request) {
   if (!apiKey) {
     return json({ error: "no_key", message: "AI isn't set up yet. See the Settings page." }, 503);
   }
+  const blocked = checkAiAccess(request);
+  if (blocked) return blocked;
 
   let body: QuestionsRequest;
   try {
@@ -114,13 +118,8 @@ export async function POST(request: Request) {
 
   if (!apiResponse.ok) {
     const status = apiResponse.status;
-    const message =
-      status === 401
-        ? "The AI key wasn't accepted."
-        : status === 429
-          ? "The AI service is busy or your usage limit was reached."
-          : "The AI service had a problem.";
-    return json({ error: "api_error", status, message }, 502);
+    const detail = await apiResponse.text().catch(() => "");
+    return json({ error: "api_error", status, message: aiErrorMessage(status, detail) }, 502);
   }
 
   const data = (await apiResponse.json()) as { content?: { type: string; text?: string }[] };
