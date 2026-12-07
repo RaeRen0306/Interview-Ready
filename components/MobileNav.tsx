@@ -3,6 +3,7 @@
 import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
 import Sidebar, { SidebarFallback } from "@/components/Sidebar";
+import TesterCode from "@/components/TesterCode";
 
 // On phones the sidebar is hidden. This shows a slim bar across the top
 // with a Menu button that slides the sidebar out from the left.
@@ -21,23 +22,26 @@ export default function MobileNav() {
 
   return (
     <div className="md:hidden print:hidden">
-      <div className="sticky top-0 z-30 flex items-center justify-between bg-slate-900 px-4 py-3">
-        <Link href="/" className="flex items-center gap-2 text-lg font-bold text-white">
+      <div className="sticky top-0 z-30 flex items-center justify-between gap-2 bg-slate-900 px-3 py-3">
+        <Link href="/" className="flex min-w-0 items-center gap-2 text-base font-bold text-white min-[400px]:text-lg">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/logo.png" alt="" width={36} height={36} className="h-9 w-9 shrink-0" />
-          <span>
+          <span className="truncate">
             Interview <span className="text-teal-400">Ready</span>
           </span>
         </Link>
-        <button
-          type="button"
-          onClick={() => setOpen(true)}
-          aria-expanded={open}
-          aria-controls="mobile-menu"
-          className="rounded-lg border border-slate-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-white/10"
-        >
-          ☰ Menu
-        </button>
+        <div className="flex shrink-0 items-center gap-2">
+          <TesterCode variant="bar" />
+          <button
+            type="button"
+            onClick={() => setOpen(true)}
+            aria-expanded={open}
+            aria-controls="mobile-menu"
+            className="shrink-0 rounded-lg border border-slate-600 px-2.5 py-1.5 text-sm font-medium text-white hover:bg-white/10"
+          >
+            ☰ Menu
+          </button>
+        </div>
       </div>
 
       {open && (

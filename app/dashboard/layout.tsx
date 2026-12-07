@@ -3,6 +3,7 @@ import Link from "next/link";
 import Sidebar, { SidebarFallback } from "@/components/Sidebar";
 import HelpPanel from "@/components/HelpPanel";
 import MobileNav from "@/components/MobileNav";
+import TesterCode from "@/components/TesterCode";
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -22,6 +23,7 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
         <Suspense fallback={<SidebarFallback />}>
           <Sidebar />
         </Suspense>
+        <TesterCode variant="sidebar" />
       </aside>
 
       <main className="min-w-0 flex-1 p-4 pb-24 sm:p-10 sm:pb-24">{children}</main>

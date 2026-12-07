@@ -28,7 +28,7 @@ export default function Dashboard() {
         <div>
           <p className="font-semibold text-slate-900">New here, or need a refresher?</p>
           <p className="text-sm text-slate-700">
-            Read the guide, or click <span className="font-medium">Help</span> in the bottom-right corner of any page.
+            Read the guide, or tap the <span className="font-medium">? Help</span> button in the bottom-right corner of any page.
           </p>
         </div>
         <Link
