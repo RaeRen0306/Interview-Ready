@@ -137,12 +137,27 @@ export default function SettingsView() {
       <section className={card}>
         <h2 className="mb-3 text-lg font-semibold text-slate-900">Your information</h2>
         <ul className="list-inside list-disc space-y-2 text-slate-700">
-          <li>Your answers, resume, Playbook and progress are saved only in this browser, on this computer.</li>
+          <li>Your answers, resume, Playbook and progress are saved only in this browser, on this device.</li>
           <li>
-            When you click <span className="font-medium">Get AI Feedback</span>, that question and your answer are sent to
-            the AI service to be reviewed. Your resume is not sent.
+            When you use an AI feature, only what that feature needs is sent to the AI service (Anthropic, the company
+            that makes Claude):
+            <ul className="ml-6 mt-1 list-[circle] space-y-1">
+              <li>
+                <span className="font-medium">Get AI Feedback:</span> the question and your answer.
+              </li>
+              <li>
+                <span className="font-medium">AI-written questions:</span> the job title, company and level you enter.
+              </li>
+              <li>
+                <span className="font-medium">AI resume reader:</span> your resume, plus the job posting if you paste one.
+              </li>
+            </ul>
           </li>
-          <li>Nothing is shared with anyone else.</li>
+          <li>
+            In <span className="font-medium">Voice mode</span>, your browser turns your speech into text using its own
+            online service (Microsoft for Edge, Google for Chrome).
+          </li>
+          <li>With the AI turned off, nothing leaves this device. Nothing is ever shared with anyone else.</li>
         </ul>
       </section>
     </div>

@@ -133,7 +133,7 @@ export const HELP_TOPICS: HelpTopic[] = [
       },
       {
         heading: "Setup and cost",
-        text: "The AI coach needs to be set up once on the Settings page. Each review costs around a penny, paid from your own AI account. Only the question and your answer are sent to be reviewed.",
+        text: "The AI coach is turned on from the Settings page. If you were given a tester code, enter it there. Only the question and your answer are sent to be reviewed.",
       },
     ],
   },
