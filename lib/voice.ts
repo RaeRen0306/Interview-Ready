@@ -42,8 +42,12 @@ function pickVoice(): SpeechSynthesisVoice | null {
   return voices.find((v) => v.lang === "en-US") ?? voices[0] ?? null;
 }
 
-export function speak(text: string) {
-  if (!canSpeak() || !text.trim()) return;
+// onDone runs when it finishes reading (not when it is cut off).
+export function speak(text: string, onDone?: () => void) {
+  if (!canSpeak() || !text.trim()) {
+    onDone?.();
+    return;
+  }
   const synth = window.speechSynthesis;
   synth.cancel();
   const say = () => {
@@ -52,6 +56,7 @@ export function speak(text: string) {
     if (voice) utterance.voice = voice;
     utterance.lang = voice?.lang ?? "en-US";
     utterance.rate = 0.95;
+    if (onDone) utterance.onend = () => onDone();
     synth.speak(utterance);
   };
   // Some browsers load their voices a moment after the page opens.

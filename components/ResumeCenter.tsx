@@ -175,7 +175,7 @@ export default function ResumeCenter() {
             <span>
               <span className="block font-medium text-slate-900">Use AI to read my resume and write my questions</span>
               <span className="block text-sm text-slate-600">
-                The AI reads any resume layout and writes questions about your real jobs. About a penny or two each time.
+                The AI reads any resume layout and writes questions about your real jobs.
                 Turn off to use the built-in reader.
               </span>
             </span>

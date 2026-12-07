@@ -38,13 +38,13 @@ export default function HelpPanel() {
         <button
           type="button"
           onClick={openPanel}
-          className="fixed bottom-6 right-6 z-40 flex items-center gap-2 rounded-full bg-slate-900 px-5 py-3 font-medium text-white shadow-lg hover:bg-slate-700"
+          className="fixed bottom-4 right-4 z-40 flex items-center gap-2 rounded-full bg-slate-900 p-2.5 font-medium text-white shadow-lg hover:bg-slate-700 sm:bottom-6 sm:right-6 sm:px-5 sm:py-3"
           aria-label="Open help"
         >
           <span className="flex h-6 w-6 items-center justify-center rounded-full bg-teal-400 text-sm font-bold text-slate-900">
             ?
           </span>
-          Help
+          <span className="hidden sm:inline">Help</span>
         </button>
       )}
 

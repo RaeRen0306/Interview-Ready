@@ -63,7 +63,7 @@ export default function SettingsView() {
 
         <p className="mb-4 text-slate-700">
           The AI coach scores your practice answers, explains what worked and what to improve, and writes a stronger
-          version you can save. Each review costs around a penny, paid from your own AI account.
+          version you can save. It can also write questions for your exact job and read your resume.
         </p>
 
         {needsCode && (

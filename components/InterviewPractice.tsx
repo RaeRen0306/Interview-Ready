@@ -81,6 +81,8 @@ export default function InterviewPractice({
   const [aiNotice, setAiNotice] = useState<string | null>(null);
   // Voice mode: questions are read out loud and answers can be spoken.
   const [voiceMode, setVoiceMode] = useState(false);
+  // True after the person taps Start Answering; false after they tap Stop. Used to turn the mic back on for the next question.
+  const [handsFree, setHandsFree] = useState(false);
 
   // Find out whether the AI is set up, so the setup form can offer AI-written questions.
   useEffect(() => {
@@ -393,8 +395,7 @@ export default function InterviewPractice({
               <span>
                 <span className="block font-medium text-slate-900">Use AI to write questions for this job</span>
                 <span className="block text-sm text-slate-600">
-                  Questions written for your exact job title, company and level. About a penny or two per interview. Turn
-                  off to use the built-in questions.
+                  Questions written for your exact job title, company and level. Turn off to use the built-in questions.
                 </span>
               </span>
             </label>
@@ -679,6 +680,8 @@ export default function InterviewPractice({
             key={index}
             questionText={q.text}
             autoRead
+            autoListen={handsFree}
+            onAnsweringChoice={setHandsFree}
             onAppend={(text) =>
               setAnswers((prev) => prev.map((a, i) => (i === index ? (a.trim() ? `${a.trimEnd()} ${text}` : text) : a)))
             }

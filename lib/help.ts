@@ -65,7 +65,7 @@ export const HELP_TOPICS: HelpTopic[] = [
     blocks: [
       {
         heading: "Setting up",
-        text: "Fill in the job title, company (optional), experience level and number of questions, then click Generate Interview. If the AI coach is set up, \"Use AI to write questions for this job\" writes questions for your exact job, company and level (about a penny or two). Turn it off to use the built-in questions. If the AI can't be reached, the built-in questions are used automatically.",
+        text: "Fill in the job title, company (optional), experience level and number of questions, then click Generate Interview. If the AI coach is set up, \"Use AI to write questions for this job\" writes questions for your exact job, company and level. Turn it off to use the built-in questions. If the AI can't be reached, the built-in questions are used automatically.",
       },
       {
         heading: "Answering questions",
@@ -84,7 +84,7 @@ export const HELP_TOPICS: HelpTopic[] = [
           "Check the Voice mode box on the setup form, or click the Voice: Off button at the top of any question to turn it on.",
           "You need your sound on and a working microphone. Use the Test My Sound and Test My Microphone buttons on the setup form to check.",
           "The first time, your browser asks to use the microphone. Click Allow.",
-          "Each question is read out loud. Click Start Answering, say your answer, then click Stop Answering. Your words appear in the answer box, and you can fix them by typing.",
+          "Each question is read out loud. Click Start Answering, say your answer, then click Stop Answering. Your words appear in the answer box, and you can fix them by typing. If you move to the next question while still answering, the microphone turns back on by itself after that question is read. (Some phones need you to tap Start Answering again.)",
           "Click Read Question Again to hear it once more.",
           "Answering out loud works in Microsoft Edge and Google Chrome. If the microphone is blocked, click the lock or microphone icon at the left end of the web address bar and set Microphone to Allow.",
         ],
